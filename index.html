@@ -305,14 +305,39 @@ function renderCopyRow(){
     </button>`;
   }).join("");
 }
+function fallbackCopy(text){
+  const ta=document.createElement("textarea");
+  ta.value=text;
+  ta.style.cssText="position:fixed;left:-9999px;top:-9999px;opacity:0";
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  let ok=false;
+  try{ok=document.execCommand("copy")}catch(e){ok=false}
+  document.body.removeChild(ta);
+  return ok;
+}
+
 function copyCategory(key){
-  const text=items.filter(i=>i.category===key).map(i=>i.text).join("\n");
-  navigator.clipboard.writeText(text).then(()=>{
+  const matched=items.filter(i=>i.category===key);
+  if(matched.length===0)return;
+  const text=matched.map(i=>i.text).join("\n");
+
+  const showSuccess=()=>{
     const btn=document.querySelector(`.copy-btn[data-cat="${key}"]`);
+    if(!btn)return;
     const orig=btn.innerHTML;
     btn.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Copied!';
-    setTimeout(()=>{btn.innerHTML=orig},1600);
-  });
+    setTimeout(()=>{renderCopyRow()},1600);
+  };
+
+  if(navigator.clipboard&&navigator.clipboard.writeText&&window.isSecureContext){
+    navigator.clipboard.writeText(text).then(showSuccess).catch(()=>{
+      if(fallbackCopy(text))showSuccess();
+    });
+  }else{
+    if(fallbackCopy(text))showSuccess();
+  }
 }
 
 // ITEMS
